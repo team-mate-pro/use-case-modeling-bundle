@@ -38,6 +38,8 @@ final class UseCaseModelingBundle extends AbstractBundle
                     ->scalarNode('no_class')->defaultValue('no event class')->end()
                     ->scalarNode('rejection')->defaultValue('Rejected')->end()
                     ->scalarNode('external')->defaultValue('from another diagram')->end()
+                    ->scalarNode('toggle_on')->defaultValue('on')->end()
+                    ->scalarNode('toggle_off')->defaultValue('off')->end()
                     ->scalarNode('queue')->defaultValue('queue')->end()
                     ->scalarNode('limiter')->defaultValue('{limit} attempts in {minutes} minutes')->end()
                 ->end()->end()

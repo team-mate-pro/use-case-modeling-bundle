@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-29
+
+### Added
+
+- Przełączniki funkcji: atrybut `Toggle` opisuje oba stany, a `paths` w komendzie przypisuje zdarzenia i odmowy do stanu
+
 ## [1.1.0] - 2026-12-29
 
 ### Changed
@@ -28,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `modeling:init`: propozycje brakujących atrybutów
 - Dorysowane w Excalidraw elementy zostają po ponownym renderze
 
-[Unreleased]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/compare/v1.1.0...main
+[Unreleased]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/compare/v1.2.0...main
+[1.2.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.2.0
 [1.1.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.1.0
 [1.0.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.0.0

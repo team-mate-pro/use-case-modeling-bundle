@@ -59,6 +59,7 @@ final readonly class CreditLimitSpecification // jedyne miejsce z opisem
 |---|---|---|---|
 | `Command` | use case albo metoda kontrolera (operacja frameworka) | endpointy, `emits`, `policies`, limity, powody odmów | nazwa odmowy w `rejections`, zdarzenia bez klasy (tekst) |
 | `Policy` | klasa, interfejs albo metoda z regułą | opis: pierwszy akapit docblocka | nazwa, `description`, gdy docblock jest zbyt techniczny |
+| `Toggle` | metoda „czy włączone”, klasa albo interfejs przełącznika | | nazwa, `on`, `off`: co się wtedy dzieje, `scope`: dla kogo |
 | `Event` | klasa zdarzenia | | nazwa, `domain: false` = zdarzenie techniczne (przerywana ramka) |
 | `Automation` | handler | `on`: typy pierwszego parametru `__invoke()`, `calls`: komenda z tej samej klasy, kolejka | `todo` |
 | `Screen` | metoda albo klasa kontrolera, komenda konsoli | adres, `calls`, `reads`, `actor` z `#[IsGranted]` | `route` na klasie, powiązania spoza metody |
@@ -75,6 +76,23 @@ Jak działa wykrywanie:
 - Zdarzenie z innego diagramu, na które reaguje automat, pojawia się jako wejście z dopiskiem `labels.external`.
 - Use case to klasa z `__invoke()`, które zwraca `Result`. Handler to usługa z tagiem `messenger.message_handler`.
 - `modeling:render` ostrzega o use case'ie i handlerze bez atrybutu, o zdarzeniu i polityce bez komendy oraz o widoku bez źródła.
+
+## Przełączniki funkcji
+
+Zachowanie zależne od ustawienia firmy albo aplikacji opisuje `Toggle`, a ścieżki `paths` w komendzie:
+
+```php
+#[Model\Toggle('Podpis elektroniczny', on: 'Bez podpisu nie ma wysyłki.', off: 'Podpis jest dobrowolny.', scope: 'Ustawienie firmy.')]
+public function isSignatureRequired(CompanyId $id): bool;
+
+#[Model\Command('umowa.wysylka', 'Wyślij umowę', emits: ['Umowa wysłana'], rejections: ['Brak podpisu'], paths: [
+    SignatureToggle::class . '::isSignatureRequired' => ['on' => ['Brak podpisu']],
+])]
+```
+
+- Komenda i widok, które wołają tę metodę albo mają wstrzykniętą klasę z `Toggle`, same dostają nazwę przełącznika. Kolor pomarańczowy.
+- Zdarzenie albo odmowa z `paths` ma pod ramką warunek, np. „Podpis elektroniczny: włączony”. Wynik spoza `paths` zachodzi w obu stanach.
+- Napisy stanów: `labels.toggle_on` i `labels.toggle_off`. Kto ma włączone, wie konfiguracja aplikacji, więc wpisujemy to w `scope`.
 
 ## Scenariusze w YAML
 

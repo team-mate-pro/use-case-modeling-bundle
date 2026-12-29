@@ -23,6 +23,10 @@ abstract class AbstractGridRenderer implements ModelRendererInterface
     private const int BOX_WIDTH = 330;
     private const int BOX_HEIGHT = 115;
     private const int POLICY_WIDTH = 230;
+    private const array POLICY_COLORS = ['#eebefa', '#862e9c'];
+    private const array TOGGLE_COLORS = ['#ffd8a8', '#e8590c'];
+    /** Warunek pod zdarzeniem kończy się przed znakiem odmowy w rogu ramki. */
+    private const int CONDITION_WIDTH = 285;
     /** Odstęp po każdej stronie elementu; tędy biegną pionowe odcinki strzałek. */
     private const int GUTTER = 75;
     /** Karta z opisem polityki w legendzie: szerokość i liczba znaków w wierszu. */
@@ -95,9 +99,11 @@ abstract class AbstractGridRenderer implements ModelRendererInterface
         foreach ($policies as $policy) {
             $column = (int) array_search(min($bottoms), $bottoms, true);
             $label = self::wrap($policy->label, 36);
-            $code = [...self::wrap($policy->description, self::CARD_LINE), '', ...mb_str_split($policy->code, self::CARD_LINE)];
+            $description = array_merge([], ...array_map(static fn (string $line): array => self::wrap($line, self::CARD_LINE), explode("\n", $policy->description)));
+            [$fill, $stroke] = self::policyColors($policy->toggle);
+            $code = [...$description, '', ...mb_str_split($policy->code, self::CARD_LINE)];
             $height = 40.0 + 25 * count($label) + 16.25 * count($code);
-            $this->box('policy:' . $policy->id, $left + $column * (self::CARD_WIDTH + 20), $bottoms[$column], self::CARD_WIDTH, $height, '#eebefa', '#862e9c', $label, $code, data: ['kind' => 'policy', 'class' => $policy->id]);
+            $this->box('policy:' . $policy->id, $left + $column * (self::CARD_WIDTH + 20), $bottoms[$column], self::CARD_WIDTH, $height, $fill, $stroke, $label, $code, data: ['kind' => 'policy', 'class' => $policy->id]);
             $bottoms[$column] += $height + 20;
         }
     }
@@ -159,7 +165,7 @@ abstract class AbstractGridRenderer implements ModelRendererInterface
                 foreach ($ids as $id) {
                     $boxHeight = $this->nodeHeight($nodes[$id]);
                     $boxes[$id] = ['x' => $columnX[$column], 'y' => $y + $margin + $offset, 'w' => (float) self::BOX_WIDTH, 'h' => $boxHeight];
-                    $offset += max($boxHeight, $this->policiesHeight($nodes[$id])) + 40;
+                    $offset += max($boxHeight + self::conditionsHeight($nodes[$id]), $this->policiesHeight($nodes[$id])) + 40;
                 }
                 $height = max($height, $offset - 40);
             }
@@ -315,8 +321,17 @@ abstract class AbstractGridRenderer implements ModelRendererInterface
         $y = $box['y'];
         foreach ($node->policies as $index => $policy) {
             $height = self::policyHeight($policy);
-            $this->box($node->id . '#policy' . $index, $box['x'] + $box['w'] + 8, $y, self::POLICY_WIDTH, $height, '#eebefa', '#862e9c', self::wrap($policy['label'], 24), fontSize: 16, data: array_filter(['kind' => 'policy', 'class' => $policy['id']]));
+            [$fill, $stroke] = self::policyColors($policy['toggle'] ?? false);
+            $this->box($node->id . '#policy' . $index, $box['x'] + $box['w'] + 8, $y, self::POLICY_WIDTH, $height, $fill, $stroke, self::wrap($policy['label'], 24), fontSize: 16, data: array_filter(['kind' => 'policy', 'class' => $policy['id']]));
             $y += $height + 8;
+        }
+
+        [$fill, $stroke] = self::TOGGLE_COLORS;
+        $y = $box['y'] + $box['h'] + 4;
+        foreach ($node->conditions as $index => $condition) {
+            $height = self::conditionHeight($condition);
+            $this->box($node->id . '#condition' . $index, $box['x'], $y, self::CONDITION_WIDTH, $height, $fill, $stroke, self::wrap($condition['label'], 28), fontSize: 16, data: ['kind' => 'condition', 'class' => $condition['id']]);
+            $y += $height + 4;
         }
     }
 
@@ -439,7 +454,28 @@ abstract class AbstractGridRenderer implements ModelRendererInterface
         return array_sum(array_map(static fn (array $policy): float => self::policyHeight($policy) + 8, $node->policies));
     }
 
-    /** @param array{label: string, id: ?string} $policy */
+    /** @return array{string, string} wypełnienie i obrys */
+    private static function policyColors(bool $toggle): array
+    {
+        if ($toggle) {
+            return self::TOGGLE_COLORS;
+        }
+
+        return self::POLICY_COLORS;
+    }
+
+    private static function conditionsHeight(Node $node): float
+    {
+        return array_sum(array_map(static fn (array $condition): float => self::conditionHeight($condition) + 4, $node->conditions));
+    }
+
+    /** @param array{label: string, id: string, on: bool} $condition */
+    private static function conditionHeight(array $condition): float
+    {
+        return 12 + 20 * count(self::wrap($condition['label'], 28));
+    }
+
+    /** @param array{label: string, id: ?string, toggle?: true} $policy */
     private static function policyHeight(array $policy): float
     {
         return 24 + 20 * count(self::wrap($policy['label'], 24));

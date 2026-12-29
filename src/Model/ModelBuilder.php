@@ -10,6 +10,7 @@ use TeamMatePro\UseCaseModelingBundle\Attribute\Event;
 use TeamMatePro\UseCaseModelingBundle\Attribute\Policy as PolicyAttribute;
 use TeamMatePro\UseCaseModelingBundle\Attribute\Screen;
 use TeamMatePro\UseCaseModelingBundle\Attribute\SliceElementInterface;
+use TeamMatePro\UseCaseModelingBundle\Attribute\Toggle;
 use TeamMatePro\UseCaseModelingBundle\Attribute\View;
 use InvalidArgumentException;
 use ReflectionAttribute;
@@ -40,7 +41,7 @@ final class ModelBuilder
     /** @var array<string, true> klasy zdarzeń: z atrybutem Event albo uruchamiające automat */
     private array $events = [];
 
-    /** @var array<string, PolicyAttribute> `Klasa` albo `Klasa::metoda` => atrybut */
+    /** @var array<string, PolicyAttribute|Toggle> `Klasa` albo `Klasa::metoda` => atrybut */
     private array $policyAttributes = [];
 
     /** Początek id zdarzenia, które powstaje w innym diagramie. */
@@ -59,7 +60,7 @@ final class ModelBuilder
      * @param list<string>                                                                                                      $paths
      * @param array<string, string>                                                                                             $actors
      * @param array<string, array{title: ?string, slices: array<string, string>, elements?: list<array<string, mixed>>}>        $diagrams
-     * @param array{no_class: string, rejection: string, queue: string, limiter: string, external: string}                                         $labels
+     * @param array{no_class: string, rejection: string, queue: string, limiter: string, external: string, toggle_on: string, toggle_off: string}                                         $labels
      * @param array<string, array{name: string, description: string}>                                                          $sharedPolicies polityki opisane w konfiguracji
      * @param array<string, string>                                                                                             $messages       komunikat z kodu => tekst na rysunku, gdy nie ma go w tłumaczeniach
      * @param list<string>                                                                                                      $handlers       klasy handlerów Messengera
@@ -149,8 +150,14 @@ final class ModelBuilder
             $this->warnings[] = sprintf('Event %s is not emitted by any command.', $event);
         }
 
-        foreach (array_keys(array_diff_key($this->policyAttributes, $this->policies)) as $policy) {
-            $this->warnings[] = sprintf('Policy %s is not used by any command.', $policy);
+        foreach (array_diff_key($this->policyAttributes, $this->policies) as $policy => $attribute) {
+            $type = 'Policy';
+
+            if ($attribute instanceof Toggle) {
+                $type = 'Toggle';
+            }
+
+            $this->warnings[] = sprintf('%s %s is not used by any command.', $type, $policy);
         }
     }
 
@@ -184,7 +191,7 @@ final class ModelBuilder
                     $method = $target->getName();
                 }
 
-                foreach ($target->getAttributes(PolicyAttribute::class) as $attribute) {
+                foreach ([...$target->getAttributes(PolicyAttribute::class), ...$target->getAttributes(Toggle::class)] as $attribute) {
                     $this->policyAttributes[implode('::', array_filter([$class, $method]))] = $attribute->newInstance();
                 }
 
@@ -287,10 +294,12 @@ final class ModelBuilder
                 $commandId = $prefix . '#command';
                 $commands[$key][] = $commandId;
                 $policies = array_map($this->describePolicy(...), $this->policiesOf($element, $class, $method));
+                $conditions = $this->conditionsOf($element, $commandId);
                 $nodes[] = new Node($commandId, NodeKind::Command, $slice, $label, $code, $nodeClass, policies: $policies);
 
                 foreach ($this->eventsOf($element, $class, $method) as $ref) {
-                    $event = $this->eventNode($commandId, $slice, $ref);
+                    $event = $this->eventNode($commandId, $slice, $ref, $conditions[$ref] ?? []);
+                    unset($conditions[$ref]);
                     $nodes[] = $event;
                     $edges[] = new Edge($commandId, $event->id);
                     $events[$ref][] = $event->id;
@@ -309,18 +318,24 @@ final class ModelBuilder
                 }
 
                 foreach ($rejections as $rejection) {
-                    $nodes[] = new Node($commandId . '>' . $rejection, NodeKind::Rejection, $slice, $rejection, $reasons);
+                    $nodes[] = new Node($commandId . '>' . $rejection, NodeKind::Rejection, $slice, $rejection, $reasons, conditions: $conditions[$rejection] ?? []);
+                    unset($conditions[$rejection]);
                     // Powody z kodu stoją przy pierwszej odmowie: kod nie mówi, do której należą.
                     $reasons = [];
                     $edges[] = new Edge($commandId, $commandId . '>' . $rejection);
                     $events[$rejection][] = $commandId . '>' . $rejection;
+                }
+
+                foreach (array_keys($conditions) as $ref) {
+                    $this->warnings[] = sprintf('%s: "%s" from "paths" is neither an event nor a rejection of this command.', $commandId, $ref);
                 }
             }
 
             if ($element instanceof View) {
                 $viewId = $prefix . '#view';
                 $views[$class][] = $viewId;
-                $nodes[] = new Node($viewId, NodeKind::View, $slice, $label, $code, $nodeClass);
+                $toggles = array_values(array_filter($this->detectedPolicies($class, $method), fn (string $ref): bool => $this->policyAttributes[$ref] instanceof Toggle));
+                $nodes[] = new Node($viewId, NodeKind::View, $slice, $label, $code, $nodeClass, policies: array_map($this->describePolicy(...), $toggles));
                 foreach ($element->from as $ref) {
                     $references[] = ['events', $ref, $viewId, true];
                 }
@@ -445,12 +460,13 @@ final class ModelBuilder
         return new Node($event->id, $event->kind, $slice, $event->label, [...$event->code, $this->labels['external']], $ref);
     }
 
-    private function eventNode(string $commandId, string $slice, string $ref): Node
+    /** @param list<array{label: string, id: string, on: bool}> $conditions */
+    private function eventNode(string $commandId, string $slice, string $ref, array $conditions = []): Node
     {
         $id = $commandId . '>' . str_replace('\\', '/', $ref);
 
         if (!class_exists($ref)) {
-            return new Node($id, NodeKind::DomainEvent, $slice, $ref, [$this->labels['no_class']]);
+            return new Node($id, NodeKind::DomainEvent, $slice, $ref, [$this->labels['no_class']], conditions: $conditions);
         }
 
         $event = self::attribute($ref, Event::class) ?? new Event();
@@ -466,7 +482,7 @@ final class ModelBuilder
             $code = [self::shortName($ref)];
         }
 
-        return new Node($id, $kind, $slice, $event->name ?? self::shortName($ref), $code, $ref);
+        return new Node($id, $kind, $slice, $event->name ?? self::shortName($ref), $code, $ref, conditions: $conditions);
     }
 
     /** @return list<string> zdarzenia wskazane w atrybucie, potem odkryte w kodzie */
@@ -503,16 +519,7 @@ final class ModelBuilder
     /** @return list<string> polityki wskazane w atrybucie, potem wstrzyknięte klasy i wołane metody z atrybutem Policy */
     private function policiesOf(Command $command, string $class, ?string $method): array
     {
-        $policies = $command->policies;
-        $dependencies = $this->code->dependencies($class, $method);
-
-        foreach (array_keys($this->policyAttributes) as $ref) {
-            $parts = explode('::', $ref);
-
-            if (in_array($ref, $dependencies, true) || (isset($parts[1]) && $this->code->calls($class, $method, $parts[0], $parts[1]))) {
-                $policies[] = $ref;
-            }
-        }
+        $policies = [...$command->policies, ...array_keys($command->paths), ...$this->detectedPolicies($class, $method)];
 
         $key = implode('::', array_filter([$class, $method]));
         foreach ([...$this->code->limiters($class, $method), ...$this->limitersByUseCase[$key] ?? []] as $limiter) {
@@ -520,6 +527,40 @@ final class ModelBuilder
         }
 
         return array_values(array_unique($policies));
+    }
+
+    /** @return list<string> wstrzyknięte klasy i wołane metody z atrybutem Policy albo Toggle */
+    private function detectedPolicies(string $class, ?string $method): array
+    {
+        $dependencies = $this->code->dependencies($class, $method);
+
+        return array_values(array_filter(array_keys($this->policyAttributes), function (string $ref) use ($dependencies, $class, $method): bool {
+            $parts = explode('::', $ref);
+
+            return in_array($ref, $dependencies, true) || (isset($parts[1]) && $this->code->calls($class, $method, $parts[0], $parts[1]));
+        }));
+    }
+
+    /** @return array<string, list<array{label: string, id: string, on: bool}>> zdarzenie albo odmowa => stany przełączników, w których zachodzi */
+    private function conditionsOf(Command $command, string $commandId): array
+    {
+        $conditions = [];
+        foreach ($command->paths as $ref => $path) {
+            $toggle = $this->policyAttributes[$ref] ?? null;
+
+            if (!$toggle instanceof Toggle) {
+                $this->warnings[] = sprintf('%s: "%s" from "paths" has no Toggle attribute.', $commandId, $ref);
+                continue;
+            }
+
+            foreach (['on' => true, 'off' => false] as $state => $on) {
+                foreach ($path[$state] ?? [] as $outcome) {
+                    $conditions[$outcome][] = ['label' => $toggle->name . ': ' . $this->labels['toggle_' . $state], 'id' => $ref, 'on' => $on];
+                }
+            }
+        }
+
+        return $conditions;
     }
 
     /** @return list<string> zdarzenia, które uruchamiają automat */
@@ -532,10 +573,25 @@ final class ModelBuilder
         return $this->code->handles($class);
     }
 
-    /** @return array{label: string, id: ?string} odwołanie; opis trafia raz do `$this->policies` */
+    /** @return array{label: string, id: ?string, toggle?: true} odwołanie; opis trafia raz do `$this->policies` */
     private function describePolicy(string $ref): array
     {
         $attribute = $this->policyAttributes[$ref] ?? null;
+
+        if ($attribute instanceof Toggle) {
+            $description = [
+                $this->labels['toggle_on'] . ': ' . $attribute->on,
+                $this->labels['toggle_off'] . ': ' . $attribute->off,
+            ];
+
+            if ($attribute->scope !== null) {
+                array_unshift($description, $attribute->scope);
+            }
+
+            $this->policies[$ref] ??= new Policy($ref, $attribute->name, implode("\n", $description), self::shortName($ref), true);
+
+            return ['label' => $attribute->name, 'id' => $ref, 'toggle' => true];
+        }
 
         if (str_starts_with($ref, 'limiter:')) {
             return $this->describeLimiter($ref, $attribute);

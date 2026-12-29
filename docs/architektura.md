@@ -63,6 +63,12 @@ Polityka ma nazwę i opis raz, na swojej klasie albo metodzie. Komendy pokazują
 z lewej strony. Bez `description` opisem jest pierwszy akapit docblocka, bez odwołań do zadań i ADR w nawiasach.
 Reguła jednorazowa to zwykły tekst, bez wpisu w legendzie.
 
+### Przełączniki funkcji
+
+`Toggle` działa jak `Policy`: nazwa przy komendzie, opis raz w legendzie. Kod mówi, kto sprawdza przełącznik, ale nie mówi,
+które zdarzenie należy do którego stanu, bo gałęzie bywają w encji albo w innej klasie. Dlatego `paths` wpisujemy ręcznie,
+a render ostrzega o wyniku, którego komenda nie ma. Stan jest napisem pod wynikiem, a nie osobną strzałką: strzałek jest już dużo.
+
 ### Format wyjściowy
 
 - `excalidraw`: rysunek. Identyfikatory są stałe, a ramki mają w `customData` rodzaj i klasę elementu.

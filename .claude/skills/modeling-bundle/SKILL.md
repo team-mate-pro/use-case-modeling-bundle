@@ -1,6 +1,6 @@
 ---
 name: modeling-bundle
-description: Generowanie diagramów Event Modeling z kodu przez ModelingBundle, czyli atrybuty `#[Model\Command]`, `Policy`, `Event`, `Automation`, `Screen`, `View` i komenda `modeling:render` (Excalidraw albo JSON). Używaj, gdy użytkownik prosi „wygeneruj excalidraw”, „wygeneruj model z kodu”, „dodaj to do modelu”, „opisz politykę / specyfikację na diagramie”, pyta o ostrzeżenia `modeling:render`, pyta o scenariusze w YAML, oraz po dodaniu albo zmianie use case'u, zdarzenia, handlera lub reguły w kodzie, który ma już atrybuty `Model`.
+description: Generowanie diagramów Event Modeling z kodu przez ModelingBundle, czyli atrybuty `#[Model\Command]`, `Policy`, `Toggle`, `Event`, `Automation`, `Screen`, `View` i komenda `modeling:render` (Excalidraw albo JSON). Używaj, gdy użytkownik prosi „wygeneruj excalidraw”, „wygeneruj model z kodu”, „dodaj to do modelu”, „opisz politykę / specyfikację na diagramie”, „pokaż feature toggle / przełącznik na diagramie”, pyta o ostrzeżenia `modeling:render`, pyta o scenariusze w YAML, oraz po dodaniu albo zmianie use case'u, zdarzenia, handlera lub reguły w kodzie, który ma już atrybuty `Model`.
 ---
 
 # Diagramy z kodu (ModelingBundle)
@@ -80,6 +80,18 @@ final readonly class CreditLimitSpecification
 - Reguły, której komenda nie używa bezpośrednio, dopisz w `policies`: `Klasa::class` albo `Klasa::class . '::metoda'`.
 - Zwykły tekst w `policies` tylko dla reguły jednorazowej. Nie ma opisu w legendzie. Powtarza się: zrób z niej `Policy`.
 
+## Przełączniki funkcji
+
+Zachowanie zależy od ustawienia firmy albo aplikacji: `#[Model\Toggle('Nazwa', on: '…', off: '…', scope: 'Ustawienie firmy.')]`
+na metodzie „czy włączone”. Komendy i widoki, które ją wołają, bundle wykrywa sam. Gdy sprawdza ją walidator albo inna klasa,
+wskaż przełącznik w `policies`. Wyniki tylko jednego stanu wpisz w `paths` komendy:
+
+```php
+paths: [SignatureToggle::class . '::isSignatureRequired' => ['on' => ['Brak podpisu'], 'off' => ['Skan dołączony']]]
+```
+
+Wynik zachodzący w obu stanach zostaw poza `paths`. Ta sama metoda nie dostaje jednocześnie `Policy` i `Toggle`.
+
 ## Nazwy
 
 Główna etykieta po polsku i zrozumiała dla biznesu. Klasę i endpoint bundle dopisuje pod spodem.
@@ -95,8 +107,10 @@ Komenda to rozkaz („Złóż zamówienie”), zdarzenie to czas przeszły („Z
 | `Rate limiter … does not exist` | popraw nazwę w `limiter:<nazwa>` |
 | `handles an event, but has no Automation attribute` | dodaj `Automation` i `Command` na handler |
 | `Event … is not emitted by any command` | komenda nie tworzy zdarzenia albo nie woła `publish*()`: wskaż je w `emits` |
-| `Policy … is not used by any command` | wskaż ją w `policies` albo usuń atrybut |
+| `Policy … is not used by any command`, `Toggle … is not used by any command` | wskaż ją w `policies` albo usuń atrybut |
 | `Policy … has no Policy attribute` | dodaj `Policy` na wskazaną klasę lub metodę |
+| `… from "paths" is neither an event nor a rejection` | popraw nazwę albo dopisz wynik do `emits` lub `rejections` |
+| `… from "paths" has no Toggle attribute` | dodaj `Toggle` na wskazaną metodę |
 | `Slice … is not configured`, `Actor … is not configured` | dopisz w `modeling.yaml` |
 | `no "…" among commands / views / events` | element z `calls`, `reads`, `from` albo `on` nie ma atrybutu w tym diagramie |
 
