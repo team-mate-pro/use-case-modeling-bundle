@@ -7,7 +7,8 @@
     "keywords": ["event-modeling", "excalidraw", "use-case", "symfony-bundle", "dev"],
     "authors": [
         {
-            "name": "Team Mate Pro"
+            "name": "Sebastian Twaróg",
+            "email": "sebastian.twarog1989@gmail.com"
         }
     ],
     "require": {
