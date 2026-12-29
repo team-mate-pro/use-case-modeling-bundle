@@ -28,7 +28,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * ponytail: jedna klasa na plik (PSR-4), krótka nazwa klasy unikalna w slajsie.
  *
- * @phpstan-type Found array{element: SliceElementInterface, class: string, method: ?string, diagram: string, slice: string, code: list<string>}
+ * @phpstan-type Found array{element: Automation|Command|Screen|View, class: string, method: ?string, diagram: string, slice: string, code: list<string>}
  */
 final class ModelBuilder
 {
@@ -189,6 +189,7 @@ final class ModelBuilder
                 }
 
                 foreach ($target->getAttributes(SliceElementInterface::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
+                    /** @var Automation|Command|Screen|View $element */
                     $element = $attribute->newInstance();
                     $parts = explode('.', $element->slice);
 

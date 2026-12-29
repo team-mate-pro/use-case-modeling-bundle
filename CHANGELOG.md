@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-29
+
+### Changed
+
+- Paczka działa od PHP 8.3 i Symfony 7.4, dotąd wymagała PHP 8.5 i Symfony 8
+
+### Fixed
+
+- Odpowiedź `ResultType::ACCEPTED` nie jest już rysowana jako odmowa
+
 ## [1.0.0] - 2026-12-29
 
 ### Added
@@ -18,5 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `modeling:init`: propozycje brakujących atrybutów
 - Dorysowane w Excalidraw elementy zostają po ponownym renderze
 
-[Unreleased]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/compare/v1.0.0...main
+[Unreleased]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/compare/v1.1.0...main
+[1.1.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.1.0
 [1.0.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.0.0

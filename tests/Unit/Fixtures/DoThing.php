@@ -34,6 +34,10 @@ final readonly class DoThing
         $this->things->store($thing);
         $this->publisher->publish(new ThingDone(), ...$thing->events);
 
+        if ($thing->events === []) {
+            return Result::create(ResultType::ACCEPTED, 'Queued, not a rejection.');
+        }
+
         return Result::create(ResultType::SUCCESS, 'Not a rejection.')->withItem($this->specification);
     }
 }

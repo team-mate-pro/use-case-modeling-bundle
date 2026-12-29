@@ -9,7 +9,7 @@ Decyzje i ograniczenia: [docs/architektura.md](docs/architektura.md).
 composer require --dev team-mate-pro/use-case-modeling-bundle
 ```
 
-Wymaga PHP 8.5 i Symfony 8. Repozytorium źródłowe jest w GitLabie, publiczny mirror na
+Wymaga PHP 8.3 i Symfony 7.4 albo nowszych. Repozytorium źródłowe jest w GitLabie, publiczny mirror na
 <https://github.com/team-mate-pro/use-case-modeling-bundle>. Instalacja nie wymaga klucza.
 
 ```php

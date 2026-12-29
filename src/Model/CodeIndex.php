@@ -44,7 +44,7 @@ use Symfony\Component\Finder\Finder;
  */
 final class CodeIndex
 {
-    /** Odmowa to `Result::create(ResultType::…, 'powód')` z typem innym niż `SUCCESS…`. */
+    /** Odmowa to `Result::create(ResultType::…, 'powód')` z typem innym niż `SUCCESS…` i `ACCEPTED`. */
     private const string RESULT_TYPE = 'ResultType';
     private const string LIMITER_TYPE = 'Symfony\Component\RateLimiter\RateLimiterFactoryInterface';
     /** Metody repozytorium, których parametr mówi, jaką encję zapisują. */
@@ -458,7 +458,8 @@ final class CodeIndex
 
         if (
             !$type instanceof ClassConstFetch || !$type->class instanceof Name || $type->class->getLast() !== self::RESULT_TYPE
-            || !$type->name instanceof Identifier || str_starts_with($type->name->toString(), 'SUCCESS')
+            || !$type->name instanceof Identifier || $type->name->toString() === 'ACCEPTED'
+            || str_starts_with($type->name->toString(), 'SUCCESS')
         ) {
             return null;
         }
