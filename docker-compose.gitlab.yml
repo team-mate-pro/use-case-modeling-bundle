@@ -1,0 +1,54 @@
+services:
+
+  ## --- Local development (persistent container) ---
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+      target: bash
+    volumes:
+      - .:/app
+    entrypoint: []
+    command: [ "bash", "-c", "composer update --no-ansi --no-interaction --no-progress && sleep infinity" ]
+    tty: true
+    stdin_open: true
+
+  ## --- CI/CD services (used by shared templates) ---
+
+  lib:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+      target: lib
+
+  tests_phpcs:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+      target: static_analysis
+    # Cache phpcs i phpstan w wolumenach — na runnerze `qa` z trwałym dind (tmp-infra: gitlab_runner dind_cache)
+    # analiza liczy tylko zmienione pliki; --cache z linii poleceń wygrywa z <arg name="cache"> z phpcs.xml.
+    command: [ "phpcs", "--", "--cache=/phpcs-cache/cache" ]
+    volumes:
+      - phpcs_cache:/phpcs-cache
+
+  tests_phpstan:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+      target: static_analysis
+    command: [ "phpstan" ]
+    volumes:
+      - phpstan_cache:/tmp/phpstan
+
+  tests_unit:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+      target: static_analysis
+    command: [ "tests:unit" ]
+
+volumes:
+  phpcs_cache:
+  phpstan_cache:

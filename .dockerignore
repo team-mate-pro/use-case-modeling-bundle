@@ -1,0 +1,22 @@
+# IDE
+.idea/
+
+# Git
+.git/
+.gitignore
+
+# Docker
+.dockerignore
+docker-compose*.yml
+
+# Cache
+.phpcs-cache
+.phpunit.cache/
+.coverage/
+
+# Composer lock - regenerated during build
+composer.lock
+
+# Vendor - installed during build
+vendor/
+
