@@ -35,7 +35,9 @@ php bin/console modeling:init                   # propozycje atrybutów dla kodu
    final readonly class PlaceOrder
    ```
 
-3. Klasa zdarzenia: `#[Model\Event('Zamówienie opłacone')]`. Zdarzenie techniczne: `domain: false`.
+3. Klasa zdarzenia: `#[Model\Event('Zamówienie opłacone')]`. Domenowe to fakt, który rozumie użytkownik (linia ciągła).
+   Techniczne istnieje tylko w kodzie: zleca pracę na kolejkę („Webhook zlecony”) albo roznosi zmianę do handlerów.
+   Dostaje `domain: false` (linia przerywana). Gdy taka klasa niesie fakt biznesowy, komenda ma w `emits` oba.
 4. Handler dostaje dwa atrybuty: automat i komendę, którą wykonuje.
 
    ```php

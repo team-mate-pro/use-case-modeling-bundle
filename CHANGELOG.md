@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Przełączniki funkcji: atrybut `Toggle` opisuje oba stany, a `paths` w komendzie przypisuje zdarzenia i odmowy do stanu
+- Przełączniki funkcji na diagramie: opis obu stanów oraz zdarzenia i odmowy, które zachodzą tylko w jednym z nich
 
 ## [1.1.0] - 2026-12-29
 
