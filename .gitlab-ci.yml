@@ -18,3 +18,12 @@ include:
       - '/templates/common.yml'
       - '/templates/docker-app-php-apache/static-analysis.yml'
       - '/templates/library/publish_public.yml'
+
+# Runner robi checkout bez gałęzi, więc `git push --all` z szablonu wypchnąłby same tagi.
+# Packagist czyta domyślną gałąź mirrora. GIT_DEPTH 0, bo z płytkiej historii GitHub nie przyjmie gałęzi.
+publish_public:
+  variables:
+    GIT_DEPTH: "0"
+  before_script:
+    - apk add --no-cache git
+    - git checkout -B "$CI_COMMIT_BRANCH"
