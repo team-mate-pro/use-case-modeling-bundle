@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TeamMatePro\UseCaseModelingBundle\Command;
 
+use TeamMatePro\UseCaseModelingBundle\Model\Model;
 use TeamMatePro\UseCaseModelingBundle\Model\ModelBuilder;
 use TeamMatePro\UseCaseModelingBundle\Renderer\ExcalidrawRenderer;
 use TeamMatePro\UseCaseModelingBundle\Renderer\HandDrawnMerger;
@@ -30,6 +31,7 @@ final readonly class RenderModelCommand
         SymfonyStyle $io,
         #[Option('Output format, default from modeling.renderer')] ?string $format = null,
         #[Option('Write nothing, fail when the code and the model do not match')] bool $check = false,
+        #[Option('Write one file per diagram, named after the diagram id')] bool $split = false,
     ): int {
         $format ??= $this->defaultFormat;
         $formats = [];
@@ -60,11 +62,29 @@ final readonly class RenderModelCommand
             return Command::SUCCESS;
         }
 
+        if ($split) {
+            foreach ($model->split() as $id => $single) {
+                $this->write($io, $formats[$format], $single, dirname($this->output) . '/' . $id . '.' . $format);
+            }
+
+            $io->success(sprintf('%d diagrams, one file each: %s', count($model->diagrams), dirname($this->output)));
+
+            return Command::SUCCESS;
+        }
+
         $file = $this->output . '.' . $format;
-        $content = $formats[$format]->render($model);
+        $this->write($io, $formats[$format], $model, $file);
+        $io->success(sprintf('%d diagrams: %s', count($model->diagrams), $file));
+
+        return Command::SUCCESS;
+    }
+
+    private function write(SymfonyStyle $io, ModelRendererInterface $renderer, Model $model, string $file): void
+    {
+        $content = $renderer->render($model);
 
         // Plik, którego nie da się odczytać, przerywa komendę: nie nadpisujemy czyjegoś rysunku.
-        if ($formats[$format] instanceof ExcalidrawRenderer && is_file($file)) {
+        if ($renderer instanceof ExcalidrawRenderer && is_file($file)) {
             [$content, $warnings] = (new HandDrawnMerger())->merge($content, (new Filesystem())->readFile($file));
             foreach ($warnings as $warning) {
                 $io->warning($warning);
@@ -78,9 +98,5 @@ final readonly class RenderModelCommand
             (new Filesystem())->chown($file, (int) fileowner(dirname($file)));
             (new Filesystem())->chgrp($file, (int) filegroup(dirname($file)));
         }
-
-        $io->success(sprintf('%d diagrams: %s', count($model->diagrams), $file));
-
-        return Command::SUCCESS;
     }
 }

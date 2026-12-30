@@ -13,6 +13,7 @@ Pełna lista atrybutów i parametrów: `README.md` w katalogu bundla. Decyzje i 
 ```bash
 php bin/console modeling:render                 # _modeling/model.excalidraw
 php bin/console modeling:render --format=json   # ten sam model bez geometrii, do sprawdzania
+php bin/console modeling:render --split         # osobny plik na diagram, gdy diagramów jest dużo
 php bin/console modeling:render --check         # błąd przy każdym ostrzeżeniu, tak samo w make check
 php bin/console modeling:init                   # propozycje atrybutów dla kodu bez nich, --write dopisuje je do plików
 ```

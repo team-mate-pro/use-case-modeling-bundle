@@ -37,6 +37,7 @@ when@dev:
 ```bash
 php bin/console modeling:render                 # _modeling/model.excalidraw
 php bin/console modeling:render --format=json   # ten sam model bez geometrii, dla AI i skryptów
+php bin/console modeling:render --split         # osobny plik na diagram: _modeling/<id diagramu>.excalidraw
 php bin/console modeling:render --check         # nic nie zapisuje, błąd przy każdym ostrzeżeniu
 php bin/console modeling:init                   # proponuje atrybuty dla use case'ów i handlerów bez nich
 php bin/console modeling:init --write           # dopisuje je do plików
@@ -78,6 +79,7 @@ Jak działa wykrywanie:
 - Limit: `RateLimiterFactoryInterface $nazwaLimiter` w use case'ie albo w metodzie kontrolera, która go woła. Liczby pochodzą z `framework.rate_limiter`, nazwa i opis z `policies` w YAML (`limiter:<nazwa>`). Limit logowania działa poza kodem, więc wskazujemy go w `policies` komendy.
 - Zdarzenie z innego diagramu, na które reaguje automat, pojawia się jako wejście z dopiskiem `labels.external`.
 - Use case to klasa z `__invoke()`, które zwraca `Result`. Handler to usługa z tagiem `messenger.message_handler`.
+- Przy kilkunastu i więcej diagramach używaj `--split`, bo Excalidraw nie radzi sobie z dziesiątkami tysięcy elementów w jednym pliku. Plik po usuniętym albo przemianowanym diagramie zostaje, bo mogą w nim być ręczne notatki.
 - `modeling:render` ostrzega o use case'ie i handlerze bez atrybutu, o zdarzeniu i polityce bez komendy oraz o widoku bez źródła.
 
 ## Przełączniki funkcji

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-30
+
+### Added
+
+- Opcja `--split`: osobny plik na każdy diagram, więc duży projekt da się otworzyć w Excalidraw
+
 ## [1.3.2] - 2026-12-30
 
 ### Fixed
@@ -53,7 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `modeling:init`: propozycje brakujących atrybutów
 - Dorysowane w Excalidraw elementy zostają po ponownym renderze
 
-[Unreleased]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/compare/v1.3.2...main
+[Unreleased]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/compare/v1.4.0...main
+[1.4.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.4.0
 [1.3.2]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.3.2
 [1.3.1]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.3.1
 [1.3.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.3.0

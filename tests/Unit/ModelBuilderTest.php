@@ -12,6 +12,7 @@ use TeamMatePro\UseCaseModelingBundle\Tests\Unit\Fixtures\ThingSpecification;
 use TeamMatePro\UseCaseModelingBundle\Tests\Unit\Fixtures\UnmodeledHandler;
 use TeamMatePro\UseCaseModelingBundle\Tests\Unit\Fixtures\UnmodeledUseCase;
 use TeamMatePro\UseCaseModelingBundle\Command\InitModelCommand;
+use TeamMatePro\UseCaseModelingBundle\Command\RenderModelCommand;
 use TeamMatePro\UseCaseModelingBundle\UseCaseModelingBundle;
 use TeamMatePro\UseCaseModelingBundle\Model\Model;
 use TeamMatePro\UseCaseModelingBundle\Model\ModelBuilder;
@@ -25,6 +26,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\ConfigurationExtensionInterface;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Routing\RouterInterface;
@@ -134,6 +136,40 @@ final class ModelBuilderTest extends TestCase
 
         self::assertStringContainsString("#[Model\Command(slice: 'todo.unmodeled-use-case', name: 'Unmodeled use case')]", $output->fetch());
         self::assertSame($before, file_get_contents($file));
+    }
+
+    public function testSplitWritesOneFilePerDiagramAndKeepsHandDrawnElements(): void
+    {
+        $directory = sys_get_temp_dir() . '/split-' . bin2hex(random_bytes(6));
+        $labels = ['system' => 'System', 'commands' => 'Komendy', 'events' => 'Zdarzenia', 'policies' => 'Polityki', 'toggle_on' => 'on', 'toggle_off' => 'off'];
+        $command = new RenderModelCommand($this->builder(), [new ExcalidrawRenderer($labels)], 'excalidraw', $directory . '/model');
+        $style = new SymfonyStyle(new ArrayInput([]), new BufferedOutput());
+
+        try {
+            $command($style, split: true);
+            self::assertFileDoesNotExist($directory . '/model.excalidraw');
+            self::assertStringNotContainsString('Rzeczy do omówienia', (string) file_get_contents($directory . '/rzeczy.excalidraw'));
+            $file = $directory . '/reczny.excalidraw';
+            $scene = json_decode((string) file_get_contents($file), true);
+            self::assertIsArray($scene);
+            self::assertIsArray($scene['elements']);
+            $scene['elements'][] = ['id' => 'note', 'type' => 'text', 'x' => 0, 'y' => 0, 'width' => 10, 'height' => 10, 'text' => 'Moja notatka'];
+            file_put_contents($file, json_encode($scene));
+            $command($style, split: true);
+
+            self::assertStringContainsString('Moja notatka', (string) file_get_contents($file));
+        } finally {
+            (new Filesystem())->remove($directory);
+        }
+    }
+
+    public function testSplitModelKeepsOnlyPoliciesOfItsDiagram(): void
+    {
+        $models = $this->build()->split();
+
+        self::assertSame(['rzeczy', 'reczny'], array_keys($models));
+        self::assertEqualsCanonicalizing(['Rzecz otwarta', 'Reguła rzeczy', 'Limit rzeczy'], array_column($models['rzeczy']->policies, 'label'));
+        self::assertSame([], $models['reczny']->policies);
     }
 
     private function build(): Model
