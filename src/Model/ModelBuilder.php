@@ -50,6 +50,9 @@ final class ModelBuilder
     /** @var array<string, Policy> polityki użyte w diagramach */
     private array $policies = [];
 
+    /** @var array<string, string> `id` z atrybutu => element, który go ma */
+    private array $ids = [];
+
     /** @var list<Gap> */
     private array $gaps = [];
 
@@ -89,6 +92,7 @@ final class ModelBuilder
         $this->policyAttributes = array_map(static fn (array $policy): PolicyAttribute => new PolicyAttribute($policy['name'], $policy['description']), $this->sharedPolicies);
         $this->policies = [];
         $this->gaps = [];
+        $this->ids = [];
         $this->limitersByUseCase = [];
         $this->code = new CodeIndex($this->paths);
         $byDiagram = array_fill_keys(array_keys($this->diagrams), []);
@@ -97,6 +101,7 @@ final class ModelBuilder
         foreach ([...$this->scan(), ...$this->configured()] as $found) {
             $byDiagram[$found['diagram']][] = $found;
             $modeled[$found['class']] = true;
+            $this->registerId($found['element']->id, implode('::', array_filter([$found['class'], $found['method']])));
 
             if ($found['element'] instanceof Automation) {
                 $this->events += array_fill_keys(array_filter($this->triggers($found['element'], $found['class']), class_exists(...)), true);
@@ -161,6 +166,19 @@ final class ModelBuilder
         }
     }
 
+    private function registerId(?string $id, string $owner): void
+    {
+        if ($id === null) {
+            return;
+        }
+
+        if (isset($this->ids[$id])) {
+            $this->warnings[] = sprintf('Id "%s" is used more than once: %s and %s.', $id, $this->ids[$id], $owner);
+        }
+
+        $this->ids[$id] ??= $owner;
+    }
+
     /** @return iterable<Found> */
     private function scan(): iterable
     {
@@ -182,6 +200,7 @@ final class ModelBuilder
 
             if ($reflection->getAttributes(Event::class) !== []) {
                 $this->events[$class] = true;
+                $this->registerId(self::attribute($class, Event::class)?->id, $class);
             }
 
             foreach ([$reflection, ...$reflection->getMethods()] as $target) {
@@ -192,7 +211,9 @@ final class ModelBuilder
                 }
 
                 foreach ([...$target->getAttributes(PolicyAttribute::class), ...$target->getAttributes(Toggle::class)] as $attribute) {
-                    $this->policyAttributes[implode('::', array_filter([$class, $method]))] = $attribute->newInstance();
+                    $ref = implode('::', array_filter([$class, $method]));
+                    $this->policyAttributes[$ref] = $attribute->newInstance();
+                    $this->registerId($this->policyAttributes[$ref]->id, $ref);
                 }
 
                 foreach ($target->getAttributes(SliceElementInterface::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
@@ -224,10 +245,10 @@ final class ModelBuilder
                 $name = $element['name'];
                 yield [
                     'element' => match ($element['type']) {
-                        'command' => new Command($slice, $name, $element['emits'], $element['rejections'], $element['policies']),
-                        'view' => new View($slice, $name, $element['from']),
-                        'automation' => new Automation($slice, $name, $element['todo'], $element['on'], $element['calls']),
-                        'screen' => new Screen($slice, $name, $element['actor'] ?? 'user', $element['calls'], $element['reads'], $element['route']),
+                        'command' => new Command($slice, $name, $element['emits'], $element['rejections'], $element['policies'], id: $element['id']),
+                        'view' => new View($slice, $name, $element['from'], $element['id']),
+                        'automation' => new Automation($slice, $name, $element['todo'], $element['on'], $element['calls'], $element['id']),
+                        'screen' => new Screen($slice, $name, $element['actor'] ?? 'user', $element['calls'], $element['reads'], $element['route'], $element['id']),
                         default => throw new InvalidArgumentException(sprintf('Unknown element type "%s".', $element['type'])),
                     },
                     'class' => $element['key'] ?? $name,
@@ -295,7 +316,7 @@ final class ModelBuilder
                 $commands[$key][] = $commandId;
                 $policies = array_map($this->describePolicy(...), $this->policiesOf($element, $class, $method));
                 $conditions = $this->conditionsOf($element, $commandId);
-                $nodes[] = new Node($commandId, NodeKind::Command, $slice, $label, $code, $nodeClass, policies: $policies);
+                $nodes[] = new Node($commandId, NodeKind::Command, $slice, $label, $code, $nodeClass, policies: $policies, ref: $element->id);
 
                 foreach ($this->eventsOf($element, $class, $method) as $ref) {
                     $event = $this->eventNode($commandId, $slice, $ref, $conditions[$ref] ?? []);
@@ -335,7 +356,7 @@ final class ModelBuilder
                 $viewId = $prefix . '#view';
                 $views[$class][] = $viewId;
                 $toggles = array_values(array_filter($this->detectedPolicies($class, $method), fn (string $ref): bool => $this->policyAttributes[$ref] instanceof Toggle));
-                $nodes[] = new Node($viewId, NodeKind::View, $slice, $label, $code, $nodeClass, policies: array_map($this->describePolicy(...), $toggles));
+                $nodes[] = new Node($viewId, NodeKind::View, $slice, $label, $code, $nodeClass, policies: array_map($this->describePolicy(...), $toggles), ref: $element->id);
                 foreach ($element->from as $ref) {
                     $references[] = ['events', $ref, $viewId, true];
                 }
@@ -350,7 +371,7 @@ final class ModelBuilder
                 $todoId = $prefix . '#todo';
                 $automationId = $prefix . '#automation';
                 $nodes[] = new Node($todoId, NodeKind::View, $slice, $element->todo, [...array_map(self::shortName(...), $on), ...$this->queuesOf($on)]);
-                $nodes[] = new Node($automationId, NodeKind::Automation, $slice, $label, $code, $nodeClass);
+                $nodes[] = new Node($automationId, NodeKind::Automation, $slice, $label, $code, $nodeClass, ref: $element->id);
                 $edges[] = new Edge($todoId, $automationId);
                 foreach ($on as $ref) {
                     $references[] = ['events', $ref, $todoId, true];
@@ -375,7 +396,7 @@ final class ModelBuilder
                 }
 
                 $screenId = sprintf('%s::%s#screen', $prefix, $method);
-                $nodes[] = new Node($screenId, NodeKind::Screen, $slice, $label, [...$this->screenCode($element, $class, $method), ...$extraCode], $nodeClass, $actor);
+                $nodes[] = new Node($screenId, NodeKind::Screen, $slice, $label, [...$this->screenCode($element, $class, $method), ...$extraCode], $nodeClass, $actor, ref: $element->id);
                 foreach ($element->calls as $ref) {
                     $references[] = ['commands', $ref, $screenId, false];
                 }
@@ -457,7 +478,7 @@ final class ModelBuilder
         $slice = array_find($nodes, static fn (Node $node): bool => $node->id === $nodeId)->slice ?? '';
         $event = $this->eventNode(self::EXTERNAL . '/' . $diagram, $slice, $ref);
 
-        return new Node($event->id, $event->kind, $slice, $event->label, [...$event->code, $this->labels['external']], $ref);
+        return new Node($event->id, $event->kind, $slice, $event->label, [...$event->code, $this->labels['external']], $ref, ref: $event->ref);
     }
 
     /** @param list<array{label: string, id: string, on: bool}> $conditions */
@@ -482,7 +503,7 @@ final class ModelBuilder
             $code = [self::shortName($ref)];
         }
 
-        return new Node($id, $kind, $slice, $event->name ?? self::shortName($ref), $code, $ref, conditions: $conditions);
+        return new Node($id, $kind, $slice, $event->name ?? self::shortName($ref), $code, $ref, conditions: $conditions, ref: $event->id);
     }
 
     /** @return list<string> zdarzenia wskazane w atrybucie, potem odkryte w kodzie */
@@ -588,7 +609,7 @@ final class ModelBuilder
                 array_unshift($description, $attribute->scope);
             }
 
-            $this->policies[$ref] ??= new Policy($ref, $attribute->name, implode("\n", $description), self::shortName($ref), true);
+            $this->policies[$ref] ??= new Policy($ref, $attribute->name, implode("\n", $description), self::shortName($ref), true, $attribute->id);
 
             return ['label' => $attribute->name, 'id' => $ref, 'toggle' => true];
         }
@@ -617,7 +638,7 @@ final class ModelBuilder
         }
 
         $label = $attribute->name ?? self::shortName($ref);
-        $this->policies[$ref] ??= new Policy($ref, $label, $attribute->description ?? self::docblock($ref), self::shortName($ref));
+        $this->policies[$ref] ??= new Policy($ref, $label, $attribute->description ?? self::docblock($ref), self::shortName($ref), ref: $attribute->id);
 
         return ['label' => $label, 'id' => $ref];
     }

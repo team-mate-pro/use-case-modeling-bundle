@@ -101,7 +101,7 @@ abstract class AbstractGridRenderer implements ModelRendererInterface
             $label = self::wrap($policy->label, 36);
             $description = array_merge([], ...array_map(static fn (string $line): array => self::wrap($line, self::CARD_LINE), explode("\n", $policy->description)));
             [$fill, $stroke] = self::policyColors($policy->toggle);
-            $code = [...$description, '', ...mb_str_split($policy->code, self::CARD_LINE)];
+            $code = [...$description, '', ...mb_str_split(trim($policy->ref . ' ' . $policy->code), self::CARD_LINE)];
             $height = 40.0 + 25 * count($label) + 16.25 * count($code);
             $this->box('policy:' . $policy->id, $left + $column * (self::CARD_WIDTH + 20), $bottoms[$column], self::CARD_WIDTH, $height, $fill, $stroke, $label, $code, data: ['kind' => 'policy', 'class' => $policy->id]);
             $bottoms[$column] += $height + 20;
@@ -309,7 +309,7 @@ abstract class AbstractGridRenderer implements ModelRendererInterface
             $fill,
             $stroke,
             self::wrap($node->label, 28),
-            self::codeLines($node->code),
+            self::nodeCode($node),
             $node->kind === NodeKind::TechnicalEvent,
             data: array_filter(['kind' => $node->kind->value, 'class' => $node->class]),
         );
@@ -446,7 +446,7 @@ abstract class AbstractGridRenderer implements ModelRendererInterface
 
     private function nodeHeight(Node $node): float
     {
-        return max(self::BOX_HEIGHT, 40 + 25 * count(self::wrap($node->label, 28)) + 17 * count(self::codeLines($node->code)));
+        return max(self::BOX_HEIGHT, 40 + 25 * count(self::wrap($node->label, 28)) + 17 * count(self::nodeCode($node)));
     }
 
     private function policiesHeight(Node $node): float
@@ -481,13 +481,11 @@ abstract class AbstractGridRenderer implements ModelRendererInterface
         return 24 + 20 * count(self::wrap($policy['label'], 24));
     }
 
-    /**
-     * @param list<string> $code
-     *
-     * @return list<string>
-     */
-    private static function codeLines(array $code): array
+    /** @return list<string> stały kod elementu, pod nim wiersze techniczne */
+    private static function nodeCode(Node $node): array
     {
+        $code = array_values(array_filter([$node->ref, ...$node->code], static fn (?string $line): bool => $line !== null));
+
         return array_merge([], ...array_map(static fn (string $line): array => mb_str_split($line, 40), array_merge([], ...array_map(static fn (string $line): array => self::wrap($line, 40), $code))));
     }
 

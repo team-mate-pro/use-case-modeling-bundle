@@ -59,6 +59,7 @@ final class UseCaseModelingBundle extends AbstractBundle
                         ->scalarNode('slice')->isRequired()->end()
                         ->scalarNode('name')->isRequired()->end()
                         ->scalarNode('key')->defaultNull()->info('Klucz do odwołań, domyślnie nazwa')->end()
+                        ->scalarNode('id')->defaultNull()->info('Stały, unikalny kod elementu, np. CMD-01')->end()
                         ->scalarNode('actor')->defaultNull()->end()
                         ->scalarNode('route')->defaultNull()->end()
                         ->scalarNode('todo')->defaultValue('To do')->end()

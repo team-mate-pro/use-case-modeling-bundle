@@ -26,29 +26,31 @@ php bin/console modeling:init                   # propozycje atrybutów dla kodu
 ## Dodanie przepływu
 
 1. Diagram i slajsy dopisz w `config/packages/modeling.yaml` (`modeling.diagrams`). Kolejność wpisów to kolejność na rysunku.
-2. Oznacz use case. Pierwszy argument to `<diagram>.<slajs>`, drugi to nazwa biznesowa:
+2. Oznacz use case. Argumenty zawsze nazwane: `slice` to `<diagram>.<slajs>` (stała, jeśli projekt je ma), `name` to nazwa biznesowa, `id` to stały kod:
 
    ```php
    use TeamMatePro\UseCaseModelingBundle\Attribute as Model;
 
-   #[Model\Command('zamowienie.zlozenie', 'Złóż zamówienie', emits: ['Zamówienie złożone'], rejections: ['Zamówienie odrzucone'])]
+   #[Model\Command(id: 'CMD-01', slice: 'zamowienie.zlozenie', name: 'Złóż zamówienie', emits: ['Zamówienie złożone'], rejections: ['Zamówienie odrzucone'])]
    final readonly class PlaceOrder
    ```
 
-3. Klasa zdarzenia: `#[Model\Event('Zamówienie opłacone')]`. Domenowe to fakt, który rozumie użytkownik (linia ciągła).
+3. Klasa zdarzenia: `#[Model\Event(name: 'Zamówienie opłacone')]`. Domenowe to fakt, który rozumie użytkownik (linia ciągła).
    Techniczne istnieje tylko w kodzie: zleca pracę na kolejkę („Webhook zlecony”) albo roznosi zmianę do handlerów.
    Dostaje `domain: false` (linia przerywana). Gdy taka klasa niesie fakt biznesowy, komenda ma w `emits` oba.
 4. Handler dostaje dwa atrybuty: automat i komendę, którą wykonuje.
 
    ```php
-   #[Model\Automation('haslo.wysylka', 'Wysyłka linku', todo: 'Linki do wysłania')]
-   #[Model\Command('haslo.wysylka', 'Wyślij link', emits: ['Link wysłany'])]
+   #[Model\Automation(slice: 'haslo.wysylka', name: 'Wysyłka linku', todo: 'Linki do wysłania')]
+   #[Model\Command(slice: 'haslo.wysylka', name: 'Wyślij link', emits: ['Link wysłany'])]
    ```
 
-5. Ekran na metodzie kontrolera: `#[Model\Screen('zamowienie.zlozenie', 'Koszyk')]`. Aktorem jest rola z `#[IsGranted]`,
+5. Ekran na metodzie kontrolera: `#[Model\Screen(slice: 'zamowienie.zlozenie', name: 'Koszyk')]`. Aktorem jest rola z `#[IsGranted]`,
    a bez niej podaj `actor`. Klucz aktora musi być w `modeling.actors`.
-6. Odczyt: `#[Model\View('zamowienie.lista', 'Lista zamówień')]`. `from` podaj tylko, gdy brakuje strzałki albo jest zbędna.
+6. Odczyt: `#[Model\View(slice: 'zamowienie.lista', name: 'Lista zamówień')]`. `from` podaj tylko, gdy brakuje strzałki albo jest zbędna.
 7. Uruchom `modeling:render` i usuń ostrzeżenia.
+
+Gdy projekt używa `id` (np. `id: 'CMD-01'`), nowy element dostaje następny wolny numer. Kodów nie zmieniamy ani nie używamy ponownie.
 
 Nie wpisuj ręcznie tego, co bundle wykrywa: klas zdarzeń tworzonych w komendzie, wstrzykniętych polityk, limitów, powodów odmów, kolejek, adresów,
 use case'u z parametru metody kontrolera.
@@ -73,18 +75,18 @@ Nazwa i opis stoją raz, na klasie, interfejsie albo metodzie, która sprawdza r
 
 ```php
 /** Czy zamówienie można złożyć: suma nieopłaconych zamówień nie przekracza limitu klienta. */
-#[Model\Policy('Limit kredytu klienta')]
+#[Model\Policy(name: 'Limit kredytu klienta')]
 final readonly class CreditLimitSpecification
 ```
 
-- Opisem jest pierwszy akapit docblocka. Gdy jest zbyt techniczny, podaj drugi argument (`description`).
+- Opisem jest pierwszy akapit docblocka. Gdy jest zbyt techniczny, podaj `description`.
 - Komenda, która wstrzykuje tę klasę albo woła tę metodę, dostaje na rysunku samą nazwę. Opis trafia do legendy z lewej strony.
 - Reguły, której komenda nie używa bezpośrednio, dopisz w `policies`: `Klasa::class` albo `Klasa::class . '::metoda'`.
 - Zwykły tekst w `policies` tylko dla reguły jednorazowej. Nie ma opisu w legendzie. Powtarza się: zrób z niej `Policy`.
 
 ## Przełączniki funkcji
 
-Zachowanie zależy od ustawienia firmy albo aplikacji: `#[Model\Toggle('Nazwa', on: '…', off: '…', scope: 'Ustawienie firmy.')]`
+Zachowanie zależy od ustawienia firmy albo aplikacji: `#[Model\Toggle(name: 'Nazwa', on: '…', off: '…', scope: 'Ustawienie firmy.')]`
 na metodzie „czy włączone”. Komendy i widoki, które ją wołają, bundle wykrywa sam. Gdy sprawdza ją walidator albo inna klasa,
 wskaż przełącznik w `policies`. Wyniki tylko jednego stanu wpisz w `paths` komendy:
 
@@ -113,6 +115,7 @@ Komenda to rozkaz („Złóż zamówienie”), zdarzenie to czas przeszły („Z
 | `Policy … has no Policy attribute` | dodaj `Policy` na wskazaną klasę lub metodę |
 | `… from "paths" is neither an event nor a rejection` | popraw nazwę albo dopisz wynik do `emits` lub `rejections` |
 | `… from "paths" has no Toggle attribute` | dodaj `Toggle` na wskazaną metodę |
+| `Id … is used more than once` | nadaj drugiemu elementowi następny wolny kod |
 | `Slice … is not configured`, `Actor … is not configured` | dopisz w `modeling.yaml` |
 | `no "…" among commands / views / events` | element z `calls`, `reads`, `from` albo `on` nie ma atrybutu w tym diagramie |
 

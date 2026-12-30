@@ -47,11 +47,11 @@ Atrybut daje nazwę i miejsce na rysunku. Resztę bundle czyta z kodu:
 ```php
 use TeamMatePro\UseCaseModelingBundle\Attribute as Model;
 
-#[Model\Command('zamowienie.zlozenie', 'Złóż zamówienie', rejections: ['Zamówienie odrzucone'])]
+#[Model\Command(id: 'CMD-01', slice: 'zamowienie.zlozenie', name: 'Złóż zamówienie', rejections: ['Zamówienie odrzucone'])]
 final readonly class PlaceOrder             // zdarzenia, polityki i endpointy dopisują się same
 
 /** Czy zamówienie można złożyć: … */
-#[Model\Policy('Limit kredytu klienta')]
+#[Model\Policy(name: 'Limit kredytu klienta')]
 final readonly class CreditLimitSpecification // jedyne miejsce z opisem
 ```
 
@@ -64,6 +64,9 @@ final readonly class CreditLimitSpecification // jedyne miejsce z opisem
 | `Automation` | handler | `on`: typy pierwszego parametru `__invoke()`, `calls`: komenda z tej samej klasy, kolejka | `todo` |
 | `Screen` | metoda albo klasa kontrolera, komenda konsoli | adres, `calls`, `reads`, `actor` z `#[IsGranted]` | `route` na klasie, powiązania spoza metody |
 | `View` | odczyt | endpointy, `from` | `from`, gdy wykrycie nie wystarcza: zdarzenia, odmowy albo komendy |
+
+Każdy atrybut i element z YAML przyjmuje `id`: stały, unikalny kod, np. `id: 'CMD-01'`. Nie zmienia się przy zmianie nazwy klasy albo slajsa.
+Na rysunku stoi pod nazwą, w JSON jest w polu `ref`. `modeling:render` ostrzega o powtórzonym kodzie.
 
 Jak działa wykrywanie:
 
@@ -82,10 +85,10 @@ Jak działa wykrywanie:
 Zachowanie zależne od ustawienia firmy albo aplikacji opisuje `Toggle`, a ścieżki `paths` w komendzie:
 
 ```php
-#[Model\Toggle('Podpis elektroniczny', on: 'Bez podpisu nie ma wysyłki.', off: 'Podpis jest dobrowolny.', scope: 'Ustawienie firmy.')]
+#[Model\Toggle(name: 'Podpis elektroniczny', on: 'Bez podpisu nie ma wysyłki.', off: 'Podpis jest dobrowolny.', scope: 'Ustawienie firmy.')]
 public function isSignatureRequired(CompanyId $id): bool;
 
-#[Model\Command('umowa.wysylka', 'Wyślij umowę', emits: ['Umowa wysłana'], rejections: ['Brak podpisu'], paths: [
+#[Model\Command(slice: 'umowa.wysylka', name: 'Wyślij umowę', emits: ['Umowa wysłana'], rejections: ['Brak podpisu'], paths: [
     SignatureToggle::class . '::isSignatureRequired' => ['on' => ['Brak podpisu']],
 ])]
 ```
@@ -115,7 +118,7 @@ when@dev:
 
 Pozostałe zasady:
 
-- Pierwszy argument to `<diagram>.<slajs>`. Atrybuty elementów można powtarzać w wielu diagramach.
+- `slice` to `<diagram>.<slajs>`. Powtarzające się wartości trzymaj w stałych aplikacji, np. `slice: Slice::ORDER_PLACE`. Atrybuty elementów można powtarzać w wielu diagramach.
 - Bez nazwy na rysunku jest nazwa klasy. Z nazwą klasa schodzi pod spód.
 - YAML (`modeling`) trzyma tytuły i kolejność diagramów, slajsów i aktorów. Slajs spoza YAML trafia na koniec z ostrzeżeniem.
 - Nowy format z tym samym układem (np. drawio): klasa dziedzicząca po `AbstractGridRenderer`. Inny układ: `ModelRendererInterface`.

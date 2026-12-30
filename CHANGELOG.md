@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-30
+
+### Added
+
+- Stały kod elementu (np. CMD-01) na diagramie i w JSON, z ostrzeżeniem o powtórzonym kodzie
+
 ## [1.2.0] - 2026-12-29
 
 ### Added
@@ -34,7 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `modeling:init`: propozycje brakujących atrybutów
 - Dorysowane w Excalidraw elementy zostają po ponownym renderze
 
-[Unreleased]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/compare/v1.2.0...main
+[Unreleased]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/compare/v1.3.0...main
+[1.3.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.3.0
 [1.2.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.2.0
 [1.1.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.1.0
 [1.0.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.0.0

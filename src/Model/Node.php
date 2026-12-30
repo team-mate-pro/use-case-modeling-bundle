@@ -11,6 +11,7 @@ final readonly class Node
      * @param string|null                                    $class    pełna nazwa klasy, `null` gdy elementu nie ma w kodzie
      * @param list<array{label: string, id: ?string, toggle?: true}> $policies `id` wskazuje opis w `Model::$policies`, `null` to zwykły tekst, `toggle` to przełącznik
      * @param list<array{label: string, id: string, on: bool}> $conditions stany przełączników, w których ten wynik zachodzi; pusta lista to każdy stan
+     * @param string|null                                    $ref      `id` z atrybutu, stały kod elementu
      */
     public function __construct(
         public string $id,
@@ -22,6 +23,7 @@ final readonly class Node
         public ?string $actor = null,
         public array $policies = [],
         public array $conditions = [],
+        public ?string $ref = null,
     ) {
     }
 }

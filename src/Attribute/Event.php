@@ -13,6 +13,7 @@ final readonly class Event
     public function __construct(
         public ?string $name = null,
         public bool $domain = true,
+        public ?string $id = null,
     ) {
     }
 }

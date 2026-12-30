@@ -56,7 +56,7 @@ final readonly class InitModelCommand
     private static function attributes(Gap $gap, string $diagram): array
     {
         $words = strtolower((string) preg_replace('/(?<=[a-z0-9])(?=[A-Z])/', ' ', basename(str_replace('\\', '/', $gap->class))));
-        $arguments = sprintf("'%s.%s', '%s'", $diagram, str_replace(' ', '-', $words), ucfirst($words));
+        $arguments = sprintf("slice: '%s.%s', name: '%s'", $diagram, str_replace(' ', '-', $words), ucfirst($words));
         $attributes = [sprintf('#[Model\Command(%s)]', $arguments)];
 
         if ($gap->kind === NodeKind::Automation) {

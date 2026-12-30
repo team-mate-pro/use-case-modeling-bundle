@@ -21,6 +21,7 @@ final readonly class Automation implements SliceElementInterface
         public string $todo = 'To do',
         public array $on = [],
         public array $calls = [],
+        public ?string $id = null,
     ) {
     }
 }

@@ -9,7 +9,7 @@ use DomainException;
 use TeamMatePro\Contracts\Collection\Result;
 use TeamMatePro\Contracts\Collection\ResultType;
 
-#[Model\Command('rzeczy.zmiana', 'Zrób rzecz', rejections: ['Odmowa'])]
+#[Model\Command('rzeczy.zmiana', 'Zrób rzecz', rejections: ['Odmowa'], id: 'CMD-01')]
 final readonly class DoThing
 {
     public function __construct(private ThingSpecification $specification, private Publisher $publisher, private ThingRepository $things)

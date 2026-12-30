@@ -15,6 +15,7 @@ final readonly class View implements SliceElementInterface
         public string $slice,
         public ?string $name = null,
         public array $from = [],
+        public ?string $id = null,
     ) {
     }
 }

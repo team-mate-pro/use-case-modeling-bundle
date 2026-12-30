@@ -11,7 +11,7 @@ use TeamMatePro\UseCaseModelingBundle\Attribute as Model;
  *
  * Drugi akapit nie trafia do legendy.
  */
-#[Model\Policy('Reguła rzeczy')]
+#[Model\Policy('Reguła rzeczy', id: 'POL-01')]
 final readonly class ThingSpecification
 {
 }

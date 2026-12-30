@@ -14,7 +14,7 @@ use Attribute;
 final readonly class Policy
 {
     /** @param string|null $description bez podania: pierwszy akapit docblocka */
-    public function __construct(public ?string $name = null, public ?string $description = null)
+    public function __construct(public ?string $name = null, public ?string $description = null, public ?string $id = null)
     {
     }
 }

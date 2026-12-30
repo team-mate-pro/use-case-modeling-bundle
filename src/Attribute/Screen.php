@@ -26,6 +26,7 @@ final readonly class Screen implements SliceElementInterface
         public array $calls = [],
         public array $reads = [],
         public ?string $route = null,
+        public ?string $id = null,
     ) {
     }
 }

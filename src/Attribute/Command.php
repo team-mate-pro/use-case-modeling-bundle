@@ -27,6 +27,7 @@ final readonly class Command implements SliceElementInterface
         public array $rejections = [],
         public array $policies = [],
         public array $paths = [],
+        public ?string $id = null,
     ) {
     }
 }

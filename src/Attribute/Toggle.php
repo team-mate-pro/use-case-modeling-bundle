@@ -25,6 +25,7 @@ final readonly class Toggle
         public string $on,
         public string $off,
         public ?string $scope = null,
+        public ?string $id = null,
     ) {
     }
 }

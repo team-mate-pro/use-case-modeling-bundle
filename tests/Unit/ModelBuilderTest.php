@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TeamMatePro\UseCaseModelingBundle\Tests\Unit;
 
+use TeamMatePro\UseCaseModelingBundle\Tests\Unit\Fixtures\DoThing;
 use TeamMatePro\UseCaseModelingBundle\Tests\Unit\Fixtures\Thing;
 use TeamMatePro\UseCaseModelingBundle\Tests\Unit\Fixtures\ThingController;
 use TeamMatePro\UseCaseModelingBundle\Tests\Unit\Fixtures\ThingDone;
@@ -103,6 +104,26 @@ final class ModelBuilderTest extends TestCase
         self::assertSame([UnmodeledHandler::class, UnmodeledUseCase::class], array_column($model->gaps, 'class'));
     }
 
+    public function testIdFromAttributeIdentifiesElementsEventsAndPolicies(): void
+    {
+        $model = $this->build();
+
+        self::assertSame('CMD-01', self::node($model, 'Zrób rzecz')->ref);
+        self::assertSame('EVT-01', self::node($model, 'Rzecz zrobiona')->ref);
+        self::assertSame('EVT-01', self::node($model, 'Rzecz zrobiona', 1)->ref);
+        self::assertSame('POL-01', array_column($model->policies, 'ref', 'id')[ThingSpecification::class]);
+        self::assertNull(self::node($model, 'Ekran rzeczy')->ref);
+
+        $file = (new ExcalidrawRenderer(['system' => 'S', 'commands' => 'C', 'events' => 'E', 'policies' => 'P']))->render($model);
+        self::assertStringContainsString('CMD-01\nDoThing', $file);
+        self::assertStringContainsString('POL-01 ThingSpecification', $file);
+    }
+
+    public function testRepeatedIdIsReported(): void
+    {
+        self::assertContains('Id "CMD-01" is used more than once: ' . DoThing::class . ' and Zadzwoń.', $this->builder('CMD-01')->build()->warnings);
+    }
+
     public function testInitProposesAttributesWithoutTouchingFiles(): void
     {
         $file = __DIR__ . '/Fixtures/UnmodeledUseCase.php';
@@ -111,7 +132,7 @@ final class ModelBuilderTest extends TestCase
 
         (new InitModelCommand($this->builder()))(new SymfonyStyle(new ArrayInput([]), $output));
 
-        self::assertStringContainsString("#[Model\Command('todo.unmodeled-use-case', 'Unmodeled use case')]", $output->fetch());
+        self::assertStringContainsString("#[Model\Command(slice: 'todo.unmodeled-use-case', name: 'Unmodeled use case')]", $output->fetch());
         self::assertSame($before, file_get_contents($file));
     }
 
@@ -120,7 +141,7 @@ final class ModelBuilderTest extends TestCase
         return $this->builder()->build();
     }
 
-    private function builder(): ModelBuilder
+    private function builder(?string $callId = null): ModelBuilder
     {
         $routes = new RouteCollection();
         $routes->add('thing', new Route('/thing', ['_controller' => ThingController::class . '::change'], methods: ['POST']));
@@ -142,7 +163,7 @@ final class ModelBuilderTest extends TestCase
                 'reczny' => ['title' => 'Poza kodem', 'slices' => ['rozmowa' => 'Rozmowa'], 'elements' => [
                     ['type' => 'screen', 'slice' => 'rozmowa', 'name' => 'Telefon', 'actor' => 'ROLE_THING', 'calls' => ['Zadzwoń']],
                     ['type' => 'automation', 'slice' => 'rozmowa', 'name' => 'Przypomnienie', 'todo' => 'Rzeczy do omówienia', 'on' => [ThingDone::class], 'calls' => ['Zadzwoń']],
-                    ['type' => 'command', 'slice' => 'rozmowa', 'name' => 'Zadzwoń', 'emits' => ['Rozmowa odbyta']],
+                    ['type' => 'command', 'slice' => 'rozmowa', 'name' => 'Zadzwoń', 'id' => $callId, 'emits' => ['Rozmowa odbyta']],
                 ]],
             ],
         ]]);
