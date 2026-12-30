@@ -69,6 +69,7 @@ final class ModelBuilder
      * @param list<string>                                                                                                      $handlers       klasy handlerów Messengera
      * @param array<string, list<string>>                                                                                       $queues         wiadomość => kolejki
      * @param array<string, array{limit: int, interval: string}>                                                                $limiters
+     * @param string|null                                                                                                       $cacheFile      fakty z kodu między renderami
      */
     public function __construct(
         private readonly RouterInterface $router,
@@ -82,6 +83,7 @@ final class ModelBuilder
         private readonly array $handlers = [],
         private readonly array $queues = [],
         private readonly array $limiters = [],
+        private readonly ?string $cacheFile = null,
     ) {
     }
 
@@ -94,7 +96,7 @@ final class ModelBuilder
         $this->gaps = [];
         $this->ids = [];
         $this->limitersByUseCase = [];
-        $this->code = new CodeIndex($this->paths);
+        $this->code = new CodeIndex($this->paths, $this->cacheFile);
         $byDiagram = array_fill_keys(array_keys($this->diagrams), []);
         $modeled = [];
 

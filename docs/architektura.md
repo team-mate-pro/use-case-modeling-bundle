@@ -46,6 +46,13 @@ Główna etykieta to nazwa biznesowa po polsku, pod nią nazwa klasy i endpointy
 Endpoint należy do use case'u, gdy metoda kontrolera ma ten use case w parametrze. Nie wpisujemy adresów ręcznie,
 więc zmiana trasy sama trafia na rysunek. Use case wstrzyknięty przez konstruktor albo wołany z CLI nie dostaje adresu.
 
+### Cache faktów z kodu
+
+Parsowanie całego `src/` to większość czasu renderu. Fakty o klasie zależą tylko od treści jej pliku, więc `CodeIndex`
+trzyma je w `%kernel.cache_dir%/modeling/code-index` pod skrótem treści i parsuje tylko zmienione pliki.
+Nie używamy daty pliku, bo myli się po zmianie gałęzi. Połączenia między klasami powstają z faktów przy każdym renderze.
+Cache unieważnia zmiana `CodeIndex`, wersji PHP albo php-parsera. Czyści go też `cache:clear`.
+
 ### Rodzaje zdarzeń
 
 | Rodzaj | Zapis | Rysunek |

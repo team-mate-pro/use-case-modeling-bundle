@@ -27,7 +27,10 @@ use PhpParser\Node\UnionType;
 use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
+use PhpParser\Parser;
 use PhpParser\ParserFactory;
+use Composer\InstalledVersions;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
 
 /**
@@ -56,26 +59,74 @@ final class CodeIndex
     /** @var array<string, list<string>> metoda => klasy, które ją mają */
     private array $owners = [];
 
-    /** @param list<string> $paths */
-    public function __construct(array $paths)
+    /**
+     * Fakty zależą tylko od treści pliku, więc plik bez zmian bierzemy z cache i nie parsujemy go drugi raz.
+     *
+     * @param list<string> $paths
+     * @param string|null  $cacheFile bez pliku każdy indeks parsuje wszystko od nowa
+     */
+    public function __construct(array $paths, ?string $cacheFile = null)
     {
         $parser = (new ParserFactory())->createForHostVersion();
         $resolver = new NodeTraverser(new NameResolver());
         $finder = new NodeFinder();
+        $cached = self::readCache($cacheFile);
+        $files = [];
 
         foreach ((new Finder())->files()->in($paths)->name('*.php')->sortByName() as $file) {
-            $ast = $resolver->traverse($parser->parse($file->getContents()) ?? []);
+            $code = $file->getContents();
+            $hash = hash('xxh128', $code);
+            $files[$hash] ??= $cached[$hash] ?? self::readFile($code, $parser, $resolver, $finder);
 
-            foreach ($finder->findInstanceOf($ast, ClassLike::class) as $class) {
-                if ($class->namespacedName !== null) {
-                    $name = $class->namespacedName->toString();
-                    $this->classes[$name] = self::readClass($name, $class, $finder);
-                    foreach (array_keys($this->classes[$name]) as $method) {
-                        $this->owners[$method][] = $name;
-                    }
+            foreach ($files[$hash] as $name => $methods) {
+                $this->classes[$name] = $methods;
+                foreach (array_keys($methods) as $method) {
+                    $this->owners[$method][] = $name;
                 }
             }
         }
+
+        // Zapisujemy tylko bieżące pliki, więc cache nie rośnie od starych wersji.
+        if ($cacheFile !== null && (array_diff_key($files, $cached) !== [] || array_diff_key($cached, $files) !== [])) {
+            (new Filesystem())->dumpFile($cacheFile, serialize(['key' => self::cacheKey(), 'files' => $files]));
+        }
+    }
+
+    /** @return array<string, array<string, Facts>> klasa => metoda => fakty */
+    private static function readFile(string $code, Parser $parser, NodeTraverser $resolver, NodeFinder $finder): array
+    {
+        $classes = [];
+        foreach ($finder->findInstanceOf($resolver->traverse($parser->parse($code) ?? []), ClassLike::class) as $class) {
+            if ($class->namespacedName !== null) {
+                $name = $class->namespacedName->toString();
+                $classes[$name] = self::readClass($name, $class, $finder);
+            }
+        }
+
+        return $classes;
+    }
+
+    /** @return array<string, array<string, array<string, Facts>>> skrót treści pliku => klasa => metoda => fakty */
+    private static function readCache(?string $cacheFile): array
+    {
+        if ($cacheFile === null || !is_file($cacheFile)) {
+            return [];
+        }
+
+        // Uszkodzony plik albo inna wersja parsera: budujemy indeks od nowa.
+        $cache = @unserialize((string) file_get_contents($cacheFile), ['allowed_classes' => false]);
+
+        if (!is_array($cache) || ($cache['key'] ?? null) !== self::cacheKey()) {
+            return [];
+        }
+
+        return $cache['files'];
+    }
+
+    /** Zmiana tej klasy, PHP albo php-parsera może zmienić fakty, więc unieważnia cały cache. */
+    private static function cacheKey(): string
+    {
+        return implode('|', [hash_file('xxh128', __FILE__), PHP_VERSION, InstalledVersions::getReference('nikic/php-parser')]);
     }
 
     /** @return list<string> */

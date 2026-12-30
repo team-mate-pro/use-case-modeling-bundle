@@ -85,7 +85,8 @@ final class UseCaseModelingBundle extends AbstractBundle
         $services = $container->services();
         $services->set(ExcalidrawRenderer::class)->args([$labels])->tag('modeling.renderer');
         $services->set(JsonRenderer::class)->tag('modeling.renderer');
-        $services->set(ModelBuilder::class)->args([service('router'), $config['paths'], $config['actors'], $config['diagrams'], $labels, $config['policies'], $config['messages'], service('translator')->nullOnInvalid()]);
+        $services->set(ModelBuilder::class)->args([service('router'), $config['paths'], $config['actors'], $config['diagrams'], $labels, $config['policies'], $config['messages'], service('translator')->nullOnInvalid()])
+            ->arg('$cacheFile', '%kernel.cache_dir%/modeling/code-index');
         $services->set(RenderModelCommand::class)
             ->args([service(ModelBuilder::class), tagged_iterator('modeling.renderer'), $config['renderer'], $config['output']])
             ->autoconfigure();

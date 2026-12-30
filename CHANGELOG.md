@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-30
+
+### Changed
+
+- Kolejny render czyta tylko zmienione pliki, więc w dużym projekcie trwa znacznie krócej
+
 ## [1.3.0] - 2026-12-30
 
 ### Added
@@ -40,7 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `modeling:init`: propozycje brakujących atrybutów
 - Dorysowane w Excalidraw elementy zostają po ponownym renderze
 
-[Unreleased]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/compare/v1.3.0...main
+[Unreleased]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/compare/v1.3.1...main
+[1.3.1]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.3.1
 [1.3.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.3.0
 [1.2.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.2.0
 [1.1.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.1.0
