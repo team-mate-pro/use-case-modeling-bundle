@@ -93,7 +93,8 @@ a render ostrzega o wyniku, którego komenda nie ma. Stan jest napisem pod wynik
 - Render zachowuje dorysowane elementy, ale poprawki w wygenerowanych ramkach przepadają. Obwódka wokół kilku ramek
   przesuwa się, ale nie zmienia rozmiaru.
 - Typ odbiorcy wywołania znamy dla pól, parametrów, wywołań statycznych i zmiennych przypisanych z `new` albo z metody
-  z zadeklarowanym typem. Dla reszty (np. element pętli) liczy się sama nazwa metody, więc dwie klasy z taką samą metodą z `Policy` albo nagranym zdarzeniem mogą dać fałszywe powiązanie.
+  z zadeklarowanym typem. Dla reszty (np. element pętli) powiązanie powstaje tylko, gdy metodę o tej nazwie ma
+  jedna klasa. Gdy ma ją kilka, zdarzenie albo regułę trzeba wpisać w atrybucie (`emits`, `policies`).
 - Nazwy odmów i scenariusze z YAML są wpisane ręcznie. Powody odmów z kodu stoją przy pierwszej odmowie komendy.
 - Widok bez `from` dostaje strzałki od wszystkich zdarzeń komend zapisujących jego encję.
 - Operacja frameworka (logowanie, kod 2FA, przełączenie konta) ma atrybut na najbliższej klasie albo metodzie kontrolera.

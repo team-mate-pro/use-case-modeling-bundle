@@ -59,6 +59,9 @@ final class CodeIndex
     /** @var array<string, list<string>> metoda => klasy, które ją mają */
     private array $owners = [];
 
+    /** @var array<string, list<array{string, string}>> wołane metody, liczone raz na metodę */
+    private array $callees = [];
+
     /**
      * Fakty zależą tylko od treści pliku, więc plik bez zmian bierzemy z cache i nie parsujemy go drugi raz.
      *
@@ -187,23 +190,29 @@ final class CodeIndex
     {
         return array_any(
             $this->collect($class, $method, 'calls'),
-            fn (array $call): bool => $call['method'] === $targetMethod && $this->accepts($call['receiver'], $targetClass),
+            fn (array $call): bool => $call['method'] === $targetMethod && $this->accepts($call, $targetClass),
         );
     }
 
     /** @return list<array{string, string}> znane metody, które klasa albo metoda woła: [klasa, metoda] */
     public function callees(string $class, ?string $method): array
     {
+        $key = $class . '::' . $method;
+
+        if (isset($this->callees[$key])) {
+            return $this->callees[$key];
+        }
+
         $callees = [];
         foreach ($this->collect($class, $method, 'calls') as $call) {
             foreach ($this->owners[$call['method']] ?? [] as $owner) {
-                if ($this->accepts($call['receiver'], $owner)) {
+                if ($this->accepts($call, $owner)) {
                     $callees[$owner . '::' . $call['method']] = [$owner, $call['method']];
                 }
             }
         }
 
-        return array_values($callees);
+        return $this->callees[$key] = array_values($callees);
     }
 
     /** Czy klasa wysyła zdarzenia: samo nagranie zdarzenia w encji jeszcze nic nie uruchamia. */
@@ -301,38 +310,56 @@ final class CodeIndex
      */
     private function thrown(string $class, ?string $method, string $exception, array &$visited): array
     {
-        $key = implode(' ', [$class, $method, $exception]);
-
-        if (isset($visited[$key])) {
-            return [];
-        }
-
-        $visited[$key] = true;
         $texts = [];
-        foreach ($this->callees($class, $method) as [$owner, $called]) {
-            $throws = array_values(array_filter(
-                $this->collect($owner, $called, 'throws'),
-                static fn (array $throw): bool => is_a($throw['type'], $exception, true),
-            ));
-            array_push($texts, ...$this->messages($throws, $owner, $called, $visited), ...$this->thrown($owner, $called, $exception, $visited));
+        $queue = [[$class, $method]];
+
+        // Lista rośnie w trakcie pętli: wyjątek może lecieć przez kilka metod.
+        for ($i = 0; $i < count($queue); $i++) {
+            [$caller, $calling] = $queue[$i];
+            $key = implode(' ', [$caller, $calling, $exception]);
+
+            if (isset($visited[$key])) {
+                continue;
+            }
+
+            $visited[$key] = true;
+            foreach ($this->callees($caller, $calling) as [$owner, $called]) {
+                $throws = array_values(array_filter(
+                    $this->collect($owner, $called, 'throws'),
+                    static fn (array $throw): bool => is_a($throw['type'], $exception, true),
+                ));
+
+                if ($throws !== []) {
+                    array_push($texts, ...$this->messages($throws, $owner, $called, $visited));
+                }
+
+                $queue[] = [$owner, $called];
+            }
         }
 
         return $texts;
     }
 
     /**
-     * Czy wywołanie na odbiorcy tych typów może trafić w metodę klasy. Nieznany typ pasuje do każdej.
+     * Czy wywołanie może trafić w metodę klasy. Nieznany typ odbiorcy pasuje tylko, gdy metodę o tej nazwie ma jedna
+     * klasa (z interfejsem i rodzicami). Dopasowanie po samej nazwie dopisywało zdarzenia i reguły obcych klas.
      *
-     * @param list<string> $receiver
+     * @param Call $call
      */
-    private function accepts(array $receiver, string $class): bool
+    private function accepts(array $call, string $class): bool
     {
-        $types = $this->resolve($receiver);
+        $types = $this->resolve($call['receiver']);
 
-        return $types === [] || array_any(
-            $types,
-            static fn (string $type): bool => is_a($type, $class, true) || is_a($class, $type, true),
-        );
+        if ($types === []) {
+            return array_all($this->owners[$call['method']] ?? [], static fn (string $owner): bool => self::related($owner, $class));
+        }
+
+        return array_any($types, static fn (string $type): bool => self::related($type, $class));
+    }
+
+    private static function related(string $first, string $second): bool
+    {
+        return $first === $second || is_a($first, $second, true) || is_a($second, $first, true);
     }
 
     /**

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-30
+
+### Fixed
+
+- Render dużego projektu nie zawiesza się na szukaniu powodów odmowy w złapanych wyjątkach
+- Komenda nie dostaje już zdarzeń, reguł i powodów odmowy z obcych klas, które mają metodę o tej samej nazwie
+
 ## [1.3.1] - 2026-12-30
 
 ### Changed
@@ -46,7 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `modeling:init`: propozycje brakujących atrybutów
 - Dorysowane w Excalidraw elementy zostają po ponownym renderze
 
-[Unreleased]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/compare/v1.3.1...main
+[Unreleased]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/compare/v1.3.2...main
+[1.3.2]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.3.2
 [1.3.1]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.3.1
 [1.3.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.3.0
 [1.2.0]: https://gitlab.team-mate.pl/sh/use-case-modeling-bundle/-/tags/v1.2.0
