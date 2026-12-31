@@ -71,7 +71,7 @@ Na rysunku stoi pod nazwą, w JSON jest w polu `ref`. `modeling:render` ostrzega
 
 Jak działa wykrywanie:
 
-- Zdarzenie komendy: `new Zdarzenie()` w klasie. Zdarzenie nagrane przez encję liczy się tylko, gdy klasa woła też `publish*()` albo `dispatch*()`.
+- Zdarzenie komendy: `new Zdarzenie()` w klasie. Zdarzenie nagrane przez encję liczy się tylko, gdy klasa woła też `publish*()` albo `dispatch*()` (poza `publishEvent()`, które wysyła tylko podane zdarzenie).
 - Polityka komendy: wstrzyknięta klasa albo wołana metoda z atrybutem `Policy`. Inne wskazujemy w `policies`: `Klasa::class` albo `Klasa::class . '::metoda'`.
 - Przy komendzie jest tylko nazwa polityki. Opis stoi raz, w sekcji „Polityki i specyfikacje” z lewej strony diagramów.
 - Odmowa: komunikaty z `Result::create(ResultType::…, 'powód')`, także z wyjątków złapanych w use case'ie. Teksty tłumaczy aplikacja, brakujące dopisujemy w `messages`. Bez `rejections` odmowa nazywa się tak jak etykieta `labels.rejection`.

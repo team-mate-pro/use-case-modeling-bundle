@@ -215,12 +215,15 @@ final class CodeIndex
         return $this->callees[$key] = array_values($callees);
     }
 
-    /** Czy klasa wysyła zdarzenia: samo nagranie zdarzenia w encji jeszcze nic nie uruchamia. */
+    /**
+     * Czy klasa wysyła zdarzenia nagrane w encji: samo nagranie jeszcze nic nie uruchamia,
+     * a `publishEvent()` wysyła tylko podane zdarzenie, nie te z encji.
+     */
     public function publishes(string $class, ?string $method = null): bool
     {
         return array_any(
             $this->collect($class, $method, 'calls'),
-            static fn (array $call): bool => str_starts_with($call['method'], 'publish') || str_starts_with($call['method'], 'dispatch'),
+            static fn (array $call): bool => (str_starts_with($call['method'], 'publish') && $call['method'] !== 'publishEvent') || str_starts_with($call['method'], 'dispatch'),
         );
     }
 

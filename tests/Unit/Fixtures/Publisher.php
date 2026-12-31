@@ -9,4 +9,8 @@ final readonly class Publisher
     public function publish(object ...$events): void
     {
     }
+
+    public function publishEvent(object ...$events): void
+    {
+    }
 }
